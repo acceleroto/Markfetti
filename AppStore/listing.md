@@ -71,4 +71,5 @@ The app includes a Quick Look preview extension: select a .md file in Finder and
 No sign-in or account is needed.
 
 ## Screenshots (2880 × 1800, in this order)
+In `AppStore/screenshots/final/`, a local-only git repository that isn't on GitHub.
 1-markdown.png · 2-math.png · 3-diagrams.png · 4-maps.png · 5-3d-models.png · 6-dark-mode.png
