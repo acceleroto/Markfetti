@@ -2,8 +2,13 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- App Store build: sandbox only. Quick Look grants access to the previewed file itself. -->
+	<!-- App Store build: sandboxed. Quick Look grants access to the previewed file itself. -->
 	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- Required for WKWebView in any sandboxed process: without it WebKit's content process
+	     crashes at launch ("does not have permission to communicate with network resources"),
+	     even though Quick Look itself blocks real network connections. -->
+	<key>com.apple.security.network.client</key>
 	<true/>
 </dict>
 </plist>
