@@ -13,6 +13,7 @@
   <a href="https://github.com/acceleroto/Markfetti/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/acceleroto/Markfetti?label=download&color=8a3ffc"></a>
   <img alt="macOS 13 or later" src="https://img.shields.io/badge/macOS-13%2B-0a84ff?logo=apple&logoColor=white">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-ff2d95"></a>
+  <a href="https://apps.apple.com/us/app/markfetti/id6834076636?mt=12"><img alt="Mac App Store" src="https://img.shields.io/badge/Mac_App_Store-free-0a84ff?logo=apple&logoColor=white"></a>
 </p>
 
 **Supports:** CommonMark + GitHub Flavored Markdown (tables, task lists, strikethrough, autolinks), footnotes,
@@ -26,7 +27,11 @@ print and Export as PDF (⇧⌘E), tabs, Open Recent, and *Make Default Markdown
 
 ## Install
 
-Download `Markfetti-<version>.dmg` from the [latest release](https://github.com/acceleroto/Markfetti/releases/latest),
+**Mac App Store:** [Markfetti on the Mac App Store](https://apps.apple.com/us/app/markfetti/id6834076636?mt=12). It's free,
+signed by Apple and updates automatically. Its sandbox asks once for access to a document's folder before
+showing relative images.
+
+**Direct download:** get `Markfetti-<version>.dmg` from the [latest release](https://github.com/acceleroto/Markfetti/releases/latest),
 open it and drag **Markfetti** to **Applications**. It runs on macOS 13 or later, on Apple Silicon and Intel Macs.
 
 The app isn't notarized by Apple yet, so the first time you open it macOS says it can't verify the developer:
