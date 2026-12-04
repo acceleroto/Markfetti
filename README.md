@@ -25,6 +25,13 @@ GitHub's HTML subset (`<details>`, `<picture>` with dark-mode sources, `<kbd>`, 
 `file.md#section`), outline sidebar (⌃⌘S), view source (⌥⌘U), find (⌘F / ⌘G), zoom (⌘+ / ⌘− / ⌘0),
 print and Export as PDF (⇧⌘E), tabs, Open Recent, and *Make Default Markdown Viewer* in the app menu.
 
+**Samples:** two documents show what Markfetti renders. Both are also in the app's **Help** menu.
+
+- [Kitchen sink](samples/kitchen-sink.md): every supported feature in one short file.
+- [Mission Control](samples/Markfetti-Mission-Control.md): a large stress test with front matter, 14 kinds of
+  Mermaid diagram, maps, a 3D model, 20+ code languages, math edge cases, and deliberately broken input that
+  should fail gracefully.
+
 ## Install
 
 **Mac App Store:** [Markfetti on the Mac App Store](https://apps.apple.com/us/app/markfetti/id6834076636?mt=12). It's free,

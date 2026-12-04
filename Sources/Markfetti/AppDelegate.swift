@@ -22,6 +22,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
+    /// Help ▸ samples: documents bundled in Resources/samples (with their images).
+    @objc func openSample(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String,
+              let url = Bundle.main.url(forResource: name, withExtension: "md", subdirectory: "samples") else {
+            NSSound.beep()
+            return
+        }
+        NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
+            if let error { NSApp.presentError(error) }
+        }
+    }
+
     @objc func makeDefaultViewer(_ sender: Any?) {
         let types = ["net.daringfireball.markdown", "public.markdown"].compactMap { UTType($0) }
         let group = DispatchGroup()
@@ -130,6 +142,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let help = submenu(in: main, title: "Help")
         NSApp.helpMenu = help
+        for (title, file) in [("Feature Sample (Kitchen Sink)", "kitchen-sink"),
+                              ("Stress-Test Sample (Mission Control)", "Markfetti-Mission-Control")] {
+            let item = help.addItem(withTitle: title, action: #selector(openSample(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = file
+        }
 
         return main
     }

@@ -37,6 +37,11 @@ cp "$BIN" "$APP/Contents/MacOS/Markfetti"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cp -R Resources/web "$APP/Contents/Resources/web"
+# Sample documents for the Help menu (readable by everyone: App Store installs are owned by root).
+mkdir -p "$APP/Contents/Resources/samples"
+cp samples/kitchen-sink.md samples/Markfetti-Mission-Control.md "$APP/Contents/Resources/samples/"
+cp -R samples/images "$APP/Contents/Resources/samples/images"
+chmod -R a+rX "$APP/Contents/Resources/samples"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 # Add the platform keys Xcode writes into every bundle's Info.plist. ExtensionKit uses them to
