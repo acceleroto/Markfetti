@@ -118,6 +118,7 @@ body.show-outline #page { margin-left: 260px; }
 .map-props { border-collapse: collapse; font-size: 12px; }
 .map-props th { text-align: left; padding-right: 8px; }
 .leaflet-container { font: 12px/1.5 -apple-system, sans-serif; }
+.leaflet-container .map-pin { background: none; border: none; }
 
 /* Sandboxed build: ask for access to the document's folder */
 #access-banner {
@@ -152,6 +153,13 @@ body[data-mode="thumbnail"] .copy-btn { display: none; }
   font: 12px/1.6 -apple-system, sans-serif; border: 1px solid var(--border); white-space: nowrap;
 }
 
+/* GitHub's #gh-light-mode-only / #gh-dark-mode-only image suffixes */
+@media (prefers-color-scheme: light) { .markdown-body img[src$="#gh-dark-mode-only"] { display: none; } }
+@media (prefers-color-scheme: dark) { .markdown-body img[src$="#gh-light-mode-only"] { display: none; } }
+
+/* YAML front matter table */
+.markdown-body table.front-matter td { white-space: pre-wrap; vertical-align: top; }
+
 /* Rendering errors (mirrors GitHub's "Unable to render" box) */
 .markdown-body .render-error {
   margin-bottom: 16px; padding: 8px 16px;
@@ -167,4 +175,22 @@ body[data-mode="thumbnail"] .copy-btn { display: none; }
   .markdown-body { max-width: none; padding: 0; }
   .copy-btn, .leaflet-control-zoom { display: none !important; }
   .markdown-body pre, .markdown-body table, .markdown-body img, .markdown-body .katex-display { break-inside: avoid; }
+  /* Print backgrounds too: rules, <mark>, code blocks and table stripes (WebKit drops them by default). */
+  .markdown-body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* Paper can't scroll: wrap long code lines and let wide tables wrap their cells. */
+  .markdown-body pre, .markdown-body pre code { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+  .markdown-body table { display: table; max-width: 100%; font-size: 85%; }
+  .markdown-body td, .markdown-body th { overflow-wrap: break-word; }
+  /* Keep figures whole. WebKit only honours this on boxes that don't scroll, so drop overflow. */
+  .markdown-body .mermaid-diagram, .markdown-body .map-view, .markdown-body .stl-view,
+  .markdown-body .render-error, .markdown-body .markdown-alert, .markdown-body table.front-matter {
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  .markdown-body .mermaid-diagram { overflow: visible; }   /* maps must keep clipping their tiles */
+  .markdown-body .mermaid-diagram svg { display: block; margin: 0 auto; break-inside: avoid; page-break-inside: avoid; }
+  /* Headings travel with what follows them: render.js groups them before printing. */
+  .markdown-body .print-keep { break-inside: avoid; page-break-inside: avoid; }
+  .markdown-body .print-keep > :last-child { margin-bottom: 16px; }
+  /* The 3D canvas is sized for the screen; fit it to the printed box. */
+  .markdown-body .stl-view canvas { width: 100% !important; height: 100% !important; object-fit: contain; }
 }

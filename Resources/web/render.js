@@ -100,16 +100,20 @@
       content = src.slice(start + 2, end); end += 2; display = true;
     } else {                                                        // $…$
       if (start + 1 >= max || isWS(src.charCodeAt(start + 1))) return false;
+      // Like GitHub, only the first unescaped "$" can close it: if that one is preceded by a space
+      // or followed by a digit, this isn't math ("$5.00 and $12.99" stays plain text).
       end = start + 1;
       for (;;) {
         end = src.indexOf('$', end);
         if (end < 0 || end >= max) return false;
-        if (!isEscaped(src, end) && !isWS(src.charCodeAt(end - 1))) break;
+        if (!isEscaped(src, end)) break;
         end++;
       }
+      if (isWS(src.charCodeAt(end - 1))) return false;
       const after = src.charCodeAt(end + 1);
       if (after >= 0x30 && after <= 0x39) return false;              // "$5 and $6" is money, not math
       content = src.slice(start + 1, end); end += 1;
+      if (content.includes('`')) return false;                       // never runs into a code span
     }
     if (!content.trim()) return false;
     if (!silent) {
@@ -332,6 +336,7 @@
           data = { type: 'FeatureCollection', features: Object.values(data.objects).flatMap((o) => {
             const f = topojson.feature(data, o); return f.type === 'FeatureCollection' ? f.features : [f];
           }) };
+          if (!data.features.length) throw new Error('The topology has no objects to draw');
         }
       } catch (e) {
         pre.replaceWith(errorBox(`Unable to render ${lang === 'topojson' ? 'TopoJSON' : 'GeoJSON'} map`, e.message, src));
@@ -345,7 +350,17 @@
       L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${base}/MapServer/tile/{z}/{y}/{x}`, {
         maxZoom: 16, attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
       }).addTo(map);
+      // GitHub honours the simplestyle "marker-color" property; draw those points as tinted pins.
+      const pin = (color) => L.divIcon({
+        className: 'map-pin', iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34],
+        html: `<svg width="25" height="41" viewBox="0 0 25 41" aria-hidden="true"><path d="M12.5 0C5.6 0 0 5.6 0 12.5 0 21.9 12.5 41 12.5 41S25 21.9 25 12.5C25 5.6 19.4 0 12.5 0z" fill="${color}" stroke="rgba(0,0,0,.35)"/><circle cx="12.5" cy="12.5" r="4.5" fill="#fff"/></svg>`,
+      });
       const layer = L.geoJSON(data, {
+        pointToLayer: (f, latlng) => {
+          const raw = String(f?.properties?.['marker-color'] ?? '').trim();
+          const color = /^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(raw) ? (raw.startsWith('#') ? raw : '#' + raw) : null;
+          return color ? L.marker(latlng, { icon: pin(color) }) : L.marker(latlng);
+        },
         style: (f) => ({ color: f?.properties?.stroke || '#0969da', weight: f?.properties?.['stroke-width'] || 2,
           fillColor: f?.properties?.fill || '#0969da', fillOpacity: f?.properties?.['fill-opacity'] ?? 0.2 }),
         onEachFeature: (f, l) => {
@@ -448,6 +463,27 @@
     }
   }
 
+  // YAML front matter (a leading "---" … "---" block) is shown the way GitHub shows it: a table
+  // with the keys as column headers and their values in one row, instead of a rule and a heading.
+  function splitFrontMatter(text) {
+    const m = /^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(text);
+    if (!m) return { frontMatter: '', body: text };
+    const body = text.slice(m[0].length);
+    const rows = [];
+    for (const line of m[1].split(/\r?\n/)) {
+      const kv = /^([A-Za-z0-9_][\w .-]*?)\s*:\s*(.*)$/.exec(line);
+      if (kv) rows.push([kv[1], kv[2]]);
+      else if (line.trim() && rows.length) rows[rows.length - 1][1] += '\n' + line.trim();   // nested/continued value
+    }
+    if (!rows.length) {
+      return { frontMatter: `<pre><code>${esc(m[1])}</code></pre>\n`, body };
+    }
+    const unquote = (v) => v.trim().replace(/^(["'])(.*)\1$/s, '$2');
+    const head = rows.map(([k]) => `<th>${esc(k)}</th>`).join('');
+    const cells = rows.map(([, v]) => `<td>${esc(unquote(v)).replace(/\n/g, '<br>')}</td>`).join('');
+    return { frontMatter: `<table class="front-matter"><thead><tr>${head}</tr></thead><tbody><tr>${cells}</tr></tbody></table>\n`, body };
+  }
+
   // ------------------------------------------------------------------ render
   let current = null;
   let generation = 0;
@@ -458,7 +494,8 @@
     const gen = ++generation;
     const y = same ? window.scrollY : 0;
 
-    const html = DOMPurify.sanitize(md.render(payload.markdown || ''), PURIFY);
+    const { frontMatter, body } = splitFrontMatter(payload.markdown || '');
+    const html = DOMPurify.sanitize(frontMatter + md.render(body), PURIFY);
     const root = document.createElement('div');
     root.innerHTML = html;
     const outline = addHeadingAnchors(root);
@@ -544,7 +581,12 @@
   let printSwaps = [];
   async function preparePrint() {
     restorePrint();
-    const imgs = [...$content.querySelectorAll('img')].filter(isSVGImage);
+    // Images below the fold load lazily on screen; make sure every image is in the printout.
+    const all = [...$content.querySelectorAll('img')];
+    all.forEach((img) => { img.loading = 'eager'; });
+    await imagesLoaded(all, 5000);
+    keepHeadingsWithContent();
+    const imgs = all.filter(isSVGImage);
     // Wait for any still-downloading images, e.g. badges on a cold cache.
     await imagesLoaded(imgs, 5000);
     for (const img of imgs) {
@@ -571,6 +613,29 @@
   function restorePrint() {
     for (const [canvas, img] of printSwaps) if (canvas.isConnected) canvas.replaceWith(img);
     printSwaps = [];
+    for (const group of $content.querySelectorAll('.print-keep')) group.replaceWith(...group.childNodes);
+  }
+
+  // WebKit can't keep a heading on the same page as what follows it ("break-after: avoid"), so
+  // for printing, wrap each run of headings, their short intro paragraphs (up to two) and the next
+  // block in one unbreakable group. Groups taller than a page still break normally.
+  function keepHeadingsWithContent() {
+    const isHeading = (el) => /^H[1-6]$/.test(el.tagName);
+    for (const h of [...$content.querySelectorAll(':scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6')]) {
+      if (!h.isConnected || h.parentElement !== $content) continue;   // already grouped
+      const members = [h];
+      let next = h.nextElementSibling, paragraphs = 0;
+      while (next && isHeading(next)) { members.push(next); next = next.nextElementSibling; }
+      while (next && next.tagName === 'P' && paragraphs < 2 && next.textContent.length < 400) {
+        members.push(next); paragraphs++; next = next.nextElementSibling;
+      }
+      if (next && !isHeading(next)) members.push(next);
+      if (members.length < 2) continue;
+      const group = document.createElement('div');
+      group.className = 'print-keep';
+      h.before(group);
+      group.append(...members);
+    }
   }
 
   window.markfetti = {
